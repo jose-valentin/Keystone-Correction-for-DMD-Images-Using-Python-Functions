@@ -29,6 +29,10 @@ To build it yourself, install Python from python.org and run `build_exe.bat`. Th
 | `dashboard.py` | Simple Windows window (Tkinter). Open a photo, see the found screen and the straightened result, save the pictures. |
 | `analysis.py` | The functions behind the dashboard (no window code). |
 | `make_calibration_image.py` | Makes the plain white calibration frame with colored corner squares to project and photograph. |
+| `projection_corners.py` | The newer detector. Marker mode (four ArUco markers) and no-marker mode (white calibration frame). Settings are tuned on a development split, see below. |
+| `marker_frame.png` | The marker frame to project for marker mode. |
+| `camera_calibration/` | Phone lens calibration with a ChArUco board (`calibrate_camera.py`), the result (`camera_calibration.json`) and a before and after picture. |
+| `simulation_tests/` | Scripts, results and examples of the simulated tests. The scripts have file paths from the computer they were run on, so edit the paths before running them. They also need the video699 recordings as backgrounds. |
 
 ## How to run
 
@@ -50,6 +54,24 @@ python3 demo_simple.py <photo> out.png
   the corners within 10 px of the true ones in 505 of 752 (67.2%).
 
 The finder is not reliable on every photo yet.
+
+## Simulated projection tests
+
+No real projector was available during the semester, so the newer detector was tested on
+simulated images. Each image is a real lecture room photo (from the video699 recordings) with the
+original screen smoothed out and a projected pattern warped in, with a simple light model, blur,
+grain and JPEG compression. The true corners are known exactly. A result counts as correct when
+the worst corner is within 2% of the screen diagonal.
+
+- Basic test (150 images, three light levels): marker mode 149 of 150, white frame (no markers) 148 of 150.
+- Tuning: the settings were chosen on one half of the recordings and checked once on the other half
+  (100 images per row). For example, 130 px wide projections with the white frame went from 0 correct
+  and 82 wrong to 100 correct and 0 wrong. Screens cut off by the photo edge now give no answer
+  instead of a wrong one.
+- Weak spots that remain: very small projections (60 to 90 px wide) and strong keystone with markers.
+
+These are simulations only. Neither mode has been tested on a real projection yet, and the wall
+yaw and pitch are not estimated.
 
 ## Datasets
 
