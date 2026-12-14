@@ -36,6 +36,7 @@ class DashboardApp:
         self.worker_result = None
         self.worker_done = False
         self.image_refs = []      # keeps the Tk pictures alive
+        self.mode = tk.StringVar(value="frame")   # "frame" = new projected frame detector, "page" = original page finder
 
         self.build_buttons()
         self.build_panels()
@@ -57,6 +58,11 @@ class DashboardApp:
         self.make_button(bar, "Save straightened...", self.on_save_straightened).pack(side="left", padx=(0, 8))
         self.make_button(bar, "Save outline picture...", self.on_save_outline).pack(side="left", padx=(0, 8))
         self.make_button(bar, "Save calibration frame...", self.on_save_calibration).pack(side="left")
+        tk.Label(bar, text="  Find:", font=FONT, bg=BACKGROUND).pack(side="left")
+        tk.Radiobutton(bar, text="Projected frame", variable=self.mode, value="frame", command=self.on_mode_change, font=FONT,
+                       bg=BACKGROUND, activebackground=BACKGROUND).pack(side="left")
+        tk.Radiobutton(bar, text="Page", variable=self.mode, value="page", command=self.on_mode_change, font=FONT,
+                       bg=BACKGROUND, activebackground=BACKGROUND).pack(side="left")
 
     def make_panel(self, column, title):
         frame = tk.Frame(self.root, bg=BACKGROUND)
@@ -125,18 +131,26 @@ class DashboardApp:
         self.set_lines(["Working on " + os.path.basename(path) + " ..."])
         self.start_worker(photo)
 
+    # Run the photo again when the Find choice changes.
+    def on_mode_change(self):
+        if self.photo is not None:
+            self.open_path(self.photo_path)
+
     # The analysis can take a few seconds on a big photo, so it runs in a separate thread
     # and the window checks every 100 ms whether it is done.
     def start_worker(self, photo):
         self.worker_done = False
         self.worker_result = None
-        thread = threading.Thread(target=self.run_worker, args=(photo,))
+        thread = threading.Thread(target=self.run_worker, args=(photo, self.mode.get()))
         thread.daemon = True
         thread.start()
         self.root.after(100, self.check_worker)
 
-    def run_worker(self, photo):
-        self.worker_result = analysis.analyze_photo(photo)
+    def run_worker(self, photo, mode):
+        if mode == "frame":
+            self.worker_result = analysis.analyze_projection(photo)
+        else:
+            self.worker_result = analysis.analyze_photo(photo)
         self.worker_done = True
 
     def check_worker(self):

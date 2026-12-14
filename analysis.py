@@ -2,6 +2,7 @@ import cv2
 import numpy as np
 
 from find_page_simple import find_page_simple
+import projection_corners
 
 # The functions behind the dashboard. No window code in here, so it can be tested alone.
 #
@@ -34,6 +35,9 @@ class AnalysisResult:
         self.outline_image = None    # the photo with the found outline drawn on it
         self.straightened = None     # the straightened page, or None
         self.status_text = ""
+        self.method = "page"
+        self.confidence = None
+        self.note = ""
 
 
 # Read a picture from disk. cv2.imread can fail on Windows paths with accents (for example
@@ -124,6 +128,37 @@ def analyze_photo(photo):
     return result
 
 
+# The new detector for a projected frame (projection_corners.py). It tries the four ArUco
+# markers first (the marker frame) and falls back to finding the bright screen shape (for
+# example the white calibration frame). Confidence is the detector's own 0 to 1 number.
+LOW_CONFIDENCE_PROJECTION = 0.25
+
+
+def analyze_projection(photo):
+    result = AnalysisResult()
+    result.photo_height, result.photo_width = photo.shape[:2]
+    result.outline_image = photo.copy()
+
+    detection = projection_corners.find_projection_corners(photo)
+    result.method = detection.method
+    result.confidence = float(detection.confidence)
+    result.note = detection.note
+    if detection.corners is None:
+        result.status_text = "No projected frame found. " + detection.note
+        return result
+
+    result.found = True
+    result.corners = np.asarray(detection.corners, dtype=np.float32).reshape(4, 2)
+    result.outline_image = draw_outline(photo, result.corners)
+    result.straightened = straighten(photo, result.corners)
+    if result.confidence < LOW_CONFIDENCE_PROJECTION:
+        result.low_confidence = True
+        result.status_text = "Frame found (" + detection.method + "), but low confidence. Check the outline."
+    else:
+        result.status_text = "Frame found (" + detection.method + ")."
+    return result
+
+
 # Shrink a picture to fit inside max_width by max_height (never enlarge it) and return PNG
 # bytes, which Tkinter can show without any extra library.
 def to_png_bytes(image, max_width, max_height):
@@ -147,7 +182,12 @@ def result_lines(result, file_name):
     if not result.found:
         lines.append("Tip: use the white calibration frame and keep the whole screen in view.")
         return lines
-    lines.append("Confidence: max_cos %.3f (0 is perfect right angles, lower is better)" % result.max_cos)
+    if result.method == "page":
+        lines.append("Confidence: max_cos %.3f (0 is perfect right angles, lower is better)" % result.max_cos)
+    else:
+        lines.append("Method: %s. Confidence %.2f (0 to 1, below 0.25 do not trust it)." % (result.method, result.confidence))
+        if result.note:
+            lines.append("Note: " + result.note)
     lines.append("")
     lines.append("Corners (x, y in photo pixels):")
     for i in range(4):

@@ -12,6 +12,8 @@ shape. Finding the projector angles (yaw, pitch) from the corners is the next st
 
 Go to the [Releases page](https://github.com/jose-valentin/Keystone-Correction-for-DMD-Images-Using-Python-Functions/releases) and download `KeystoneDashboard.exe`. No Python needed. Windows may show a SmartScreen warning because the exe is not signed: click More info, then Run anyway.
 
+Note: the v0.1 exe on the Releases page was built before the new detector was added to the dashboard, so it only has the page finder. Build it yourself to get the projected frame option.
+
 To build it yourself, install Python from python.org and run `build_exe.bat`. The exe ends up in the `dist` folder.
 
 ## What is in here
@@ -26,7 +28,7 @@ To build it yourself, install Python from python.org and run `build_exe.bat`. Th
 | `test_find_page.py` | Tests on 200 synthetic scenes. |
 | `evaluate_smartdoc.py` | Tests on real photos from the SmartDoc dataset. |
 | `make_figures.py` | Helpers that draw the steps of the finder. |
-| `dashboard.py` | Simple Windows window (Tkinter). Open a photo, see the found screen and the straightened result, save the pictures. |
+| `dashboard.py` | Simple Windows window (Tkinter). Open a photo, see the found screen and the straightened result, save the pictures. The Find choice picks the new projected frame detector (`projection_corners.py`, markers or white frame) or the original page finder. |
 | `analysis.py` | The functions behind the dashboard (no window code). |
 | `make_calibration_image.py` | Makes the plain white calibration frame with colored corner squares to project and photograph. |
 | `projection_corners.py` | The newer detector. Marker mode (four ArUco markers) and no-marker mode (white calibration frame). Settings are tuned on a development split, see below. |
